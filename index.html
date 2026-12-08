@@ -89,24 +89,6 @@ input{max-width:100%}.history-item{cursor:pointer}.series-detail{display:flex;ga
   <small>Varje konto har en egen privat träningshistorik.</small>
  </div>
 </div>
-<div id="authScreen" class="auth-wrap">
- <div class="auth-card">
-  <h1>🎯 Skidskytte</h1>
-  <p>Logga in för att spara dina träningar och skottbilder på ditt konto.</p>
-  <label for="authEmail">E-postadress</label>
-  <input id="authEmail" type="email" autocomplete="email" placeholder="namn@exempel.se">
-  <label for="authPassword">Lösenord</label>
-  <input id="authPassword" type="password" autocomplete="current-password" placeholder="Minst 6 tecken">
-  <div class="auth-actions">
-   <button id="loginEmail" class="primary">Logga in</button>
-   <button id="registerEmail">Skapa konto</button>
-   <button id="loginGoogle">Fortsätt med Google</button>
-   <button id="resetPassword">Glömt lösenord?</button>
-  </div>
-  <div id="authError" class="auth-error" role="status"></div>
-  <small>Varje konto har en egen privat träningshistorik.</small>
- </div>
-</div>
 <div id="appShell" class="hidden">
 <header><img src="icon-192.png" alt="Mora Biathlon"><b>Skidskytte – träningsdagbok</b></header>
 <main><div class="accountbar"><span id="accountLabel">Inloggad</span><button id="logoutBtn">Logga ut</button></div>
@@ -336,16 +318,18 @@ $("logoutBtn").addEventListener("click", () => signOut(auth));
 onAuthStateChanged(auth, async user => {
   if (!user) {
     activeUid = null;
-    $("authScreen").classList.remove("hidden");
+    document.querySelectorAll(".auth-wrap").forEach(el => el.classList.remove("hidden"));
     $("appShell").classList.add("hidden");
+    window.scrollTo({ top: 0, behavior: "instant" });
     return;
   }
   try {
     await loadUserData(user);
     activeUid = user.uid;
     $("accountLabel").textContent = user.displayName || user.email || "Inloggad skytt";
-    $("authScreen").classList.add("hidden");
+    document.querySelectorAll(".auth-wrap").forEach(el => el.classList.add("hidden"));
     $("appShell").classList.remove("hidden");
+    window.scrollTo({ top: 0, behavior: "instant" });
   } catch(e) {
     activeUid = null;
     showError("Kunde inte hämta din statistik. Kontrollera Firestore-reglerna. " + e.message);
