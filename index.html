@@ -90,6 +90,7 @@
 .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.kpi{background:#f5f8f5;border-radius:10px;padding:12px;text-align:center}.kpi b{display:block;font-size:23px}
 .barrow{display:grid;grid-template-columns:65px 1fr 48px;gap:8px;align-items:center;margin:9px 0}.bar{height:12px;background:#e6ece7;border-radius:9px;overflow:hidden}.bar>i{display:block;height:100%;background:#267247}
 .season-actions{display:flex;gap:8px;flex-wrap:wrap}.season-actions button{flex:1;min-width:120px}
+.season-archive-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.season-archive-row .season-delete{background:#fff1f0;color:#a12622;border:1px solid #efc3c0;min-width:110px}
 input{max-width:100%}.history-item{cursor:pointer}.series-detail{display:flex;gap:10px;align-items:center;border-top:1px solid #e1e7e2;padding:9px 0}.series-detail svg{width:112px;flex:0 0 112px}
 @media print{body{background:white}.no-print,header,.accountbar,nav{display:none!important}.card{break-inside:avoid;border:1px solid #bbb}}
 
@@ -248,7 +249,7 @@ function renderHeatCard(prefix,passes){
   $(prefix+zoneId).innerHTML=zoneStats(data);
  });
 }
-function renderSeason(){ensureSeason();let ss=currentSeason(),passes=sessionsFor(ss.id),a=passes.flatMap(t=>t.series||[]);$('seasonTitle').textContent=ss.name;$('seasonStatus').textContent=ss.active?'Säsongen är aktiv. Nya pass sparas här.':'Säsongen är avslutad.';$('renameSeason').disabled=!ss.active;$('endSeason').disabled=!ss.active;$('newSeason').disabled=seasons.some(s=>s.active);$('seasonStats').innerHTML=summaryHtml(a,passes.length);$('seasonShotChart').innerHTML=chart(a);$('seasonShotTable').innerHTML=shotTable(a);$('seasonStances').innerHTML=stanceSummaryHtml(a);renderHeatCard('season',passes);renderHistory($('seasonHistory'),passes);$('seasonArchive').innerHTML=seasons.filter(s=>s.id!==ss.id).slice().reverse().map(s=>{let q=sessionsFor(s.id),z=q.flatMap(t=>t.series||[]);return `<div class="card"><b>${esc(s.name)}</b> · ${s.active?'Aktiv':'Avslutad'}<br>${stats(z).p??'–'}% träff · ${q.length} pass</div>`}).join('')||'<small>Inga tidigare säsonger ännu.</small>'}
+function renderSeason(){ensureSeason();let ss=currentSeason(),passes=sessionsFor(ss.id),a=passes.flatMap(t=>t.series||[]);$('seasonTitle').textContent=ss.name;$('seasonStatus').textContent=ss.active?'Säsongen är aktiv. Nya pass sparas här.':'Säsongen är avslutad.';$('renameSeason').disabled=!ss.active;$('endSeason').disabled=!ss.active;$('newSeason').disabled=seasons.some(s=>s.active);$('seasonStats').innerHTML=summaryHtml(a,passes.length);$('seasonShotChart').innerHTML=chart(a);$('seasonShotTable').innerHTML=shotTable(a);$('seasonStances').innerHTML=stanceSummaryHtml(a);renderHeatCard('season',passes);renderHistory($('seasonHistory'),passes);$('seasonArchive').innerHTML=seasons.filter(s=>s.id!==ss.id).slice().reverse().map(s=>{let q=sessionsFor(s.id),z=q.flatMap(t=>t.series||[]);return `<div class="card season-archive-row"><div><b>${esc(s.name)}</b> · ${s.active?'Aktiv':'Avslutad'}<br>${stats(z).p??'–'}% träff · ${q.length} pass</div>${s.active?'':`<button class="season-delete" data-delete-season="${esc(s.id)}">Radera säsong</button>`}</div>`}).join('')||'<small>Inga tidigare säsonger ännu.</small>'}
 function renderTotal(){let a=hist.flatMap(t=>t.series||[]);$('totalStats').innerHTML=summaryHtml(a,hist.length);$('totalShotChart').innerHTML=chart(a);$('totalShotTable').innerHTML=shotTable(a);$('totalStances').innerHTML=stanceSummaryHtml(a);renderHeatCard('total',hist);$('seasonCompare').innerHTML=seasons.map(s=>{let q=sessionsFor(s.id),z=q.flatMap(t=>t.series||[]);return `<div class="barrow"><b>${esc(s.name)}</b><div class="bar"><i style="width:${stats(z).p||0}%"></i></div><b>${stats(z).p===null?'–':stats(z).p+'%'}</b></div>`}).join('')||'<small>Inga säsonger ännu.</small>'}
 function renderAll(){renderShoot();renderSeason();renderTotal()}
 function tab(t){selectedTab=t;['shoot','season','total'].forEach(x=>$(x).classList.toggle('hidden',x!==t));document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));if(t==='season')renderSeason();if(t==='total')renderTotal()}
@@ -261,6 +262,10 @@ $('finish').onclick=()=>{if(shots.length){series.push({mode,shots:shots.map(x=>(
 $('renameSeason').onclick=()=>{let s=currentSeason(),n=prompt('Nytt namn på säsongen:',s.name);if(n&&n.trim()){s.name=n.trim();save();renderSeason()}};
 $('newSeason').onclick=()=>{if(seasons.some(s=>s.active))return;let suggestion=defaultSeasonName(),n=prompt('Namn på den nya säsongen:',suggestion);if(n===null)return;let s={id:uid(),name:n.trim()||suggestion,active:true,created:today()};seasons.push(s);activeSeasonId=s.id;save();renderSeason();renderTotal()};
 $('endSeason').onclick=()=>{let s=currentSeason();if(!s.active)return;if(confirm(`Avsluta säsongen ${s.name}? Du kan fortfarande se resultaten i arkivet.`)){s.active=false;s.ended=today();save();renderSeason()}};
+$('seasonArchive').addEventListener('click',e=>{const btn=e.target.closest('[data-delete-season]');if(!btn)return;const id=btn.dataset.deleteSeason,s=seasons.find(x=>x.id===id);if(!s||s.active)return;const count=sessionsFor(id).length;if(!confirm(`Radera säsongen ${s.name}?
+
+Detta tar även bort alla ${count} träningspass och deras skottdata. Åtgärden går inte att ångra.`))return;const typed=prompt(`Skriv säsongens namn exakt för att bekräfta raderingen:
+${s.name}`);if(typed!==s.name){if(typed!==null)alert('Namnet stämde inte. Ingenting har raderats.');return;}seasons=seasons.filter(x=>x.id!==id);hist=hist.filter(t=>t.seasonId!==id);save();renderAll();});
 function exportPdf(which){let season=which==='season'?currentSeason():null;let passes=which==='season'?sessionsFor(season.id):hist;let a=passes.flatMap(t=>t.series||[]),title=which==='season'?`Säsongsrapport ${season.name}`:'Totalresultat – alla säsonger';let w=window.open('','_blank');if(!w){alert('Tillåt popup-fönster för att skapa PDF.');return}w.document.write(`<!doctype html><html lang="sv"><meta charset="utf-8"><title>${esc(title)}</title><style>body{font:14px Arial;margin:28px;color:#17251e}h1{font-size:24px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #ccc;padding:7px;text-align:left}.bar{height:10px;background:#e6ece7}.bar i{display:block;height:10px;background:#267247}.barrow{display:grid;grid-template-columns:70px 1fr 45px;gap:8px;margin:8px 0}.pass{page-break-inside:avoid;margin:14px 0;padding:10px;border:1px solid #ddd}small{color:#555}
 .history-card{padding:7px 12px}
 .history-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:7px 2px;border:0;background:transparent;text-align:left}
@@ -297,7 +302,7 @@ load();renderAll();
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, collection, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyD8jXuPDXQVyL87eSFIUu0ehAkxpDsvqlU",
@@ -390,6 +395,13 @@ window.skidskytteCloudSave = data => {
       activeSeasonId: payload.activeSeasonId || null,
       updatedAt: new Date().toISOString()
     });
+
+    const currentIds = new Set((payload.history || []).map(session => String(session.id || "")).filter(Boolean));
+    const removedIds = [...knownSessionData.keys()].filter(id => !currentIds.has(id));
+    for (const id of removedIds) {
+      await deleteDoc(doc(db, "users", uidAtSave, "appData", "main", "sessions", id));
+      knownSessionData.delete(id);
+    }
 
     const changed = (payload.history || []).filter(session => {
       const id = String(session.id || "");
