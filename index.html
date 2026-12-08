@@ -35,6 +35,56 @@
 .zone-stats b{font-size:12px}
 .zone-legend{margin-top:8px}
 @media(max-width:390px){.heat-grid{gap:6px}.shot-filter button{font-size:11px}}
+
+
+/* Winter forest and ski-track login design */
+.auth-wrap{
+ min-height:100vh;min-height:100svh;display:grid;place-items:center;
+ padding:26px 16px;background:
+ linear-gradient(180deg,rgba(8,24,44,.16) 0%,rgba(8,24,44,.35) 48%,rgba(8,24,44,.16) 100%),
+ url("login-winter-bg.png") center 56%/cover fixed no-repeat;
+ position:relative;isolation:isolate
+}
+.auth-card{
+ width:min(100%,440px);background:rgba(255,255,255,.96);
+ border:1px solid rgba(255,255,255,.8);border-radius:24px;
+ padding:25px 26px 21px;box-shadow:0 18px 55px rgba(5,18,35,.32);
+ backdrop-filter:blur(8px);overflow:hidden
+}
+.auth-card:before{content:"";display:block;height:6px;margin:-25px -26px 20px;
+ background:linear-gradient(90deg,#10264d 0 38%,#fff 38% 58%,#c8323d 58% 76%,#267247 76%)}
+.auth-brand{display:flex;align-items:center;justify-content:center;gap:15px;
+ padding:0 0 16px;border-bottom:1px solid #e6ece8}
+.auth-brand img{width:104px;height:104px;object-fit:contain;border-radius:20px;
+ background:#fff;box-shadow:0 4px 16px rgba(12,30,50,.12)}
+.auth-brand-copy span{font-size:10px;font-weight:850;letter-spacing:2px;color:#267247}
+.auth-brand-copy h1{font-size:29px;line-height:1.05;margin:6px 0 3px;color:#10264d}
+.auth-brand-copy p{margin:0;color:#64736a;font-size:13px;letter-spacing:1.2px;text-transform:uppercase}
+.auth-intro{text-align:center;padding:17px 0 9px}
+.auth-intro>b{font-size:21px;color:#102b24}
+.auth-intro p{margin:5px 0 0;color:#5e6b64;font-size:14px;line-height:1.45}
+.auth-card label{display:block;font-size:13px;font-weight:700;color:#34443a;margin:9px 0 3px}
+.auth-card input{width:100%;padding:13px 14px;border:1px solid #cbd5ce;border-radius:11px;
+ margin:5px 0 9px;font:inherit;background:#fbfdfb;outline:none}
+.auth-card input:focus{border-color:#267247;box-shadow:0 0 0 3px rgba(38,114,71,.13);background:#fff}
+.auth-actions{display:grid;gap:9px;margin-top:8px}
+.auth-actions button{width:100%;min-height:47px;border-radius:11px;font-weight:650;cursor:pointer}
+.auth-actions #loginEmail{background:#176342;color:white;border:1px solid #176342;box-shadow:0 4px 12px rgba(23,99,66,.22)}
+.auth-actions #loginEmail:hover{background:#104d34}
+.auth-actions #registerEmail{background:#edf5ef;border:1px solid #cfe0d3;color:#205b38}
+.auth-actions #loginGoogle{background:#fff;border:1px solid #d4ddd6;color:#25342a}
+.auth-actions #resetPassword{background:transparent;border:0;color:#205b38;min-height:35px;font-size:13px;text-decoration:underline}
+.auth-error{color:#b42318;font-size:13px;min-height:18px;margin-top:8px}
+.auth-foot{display:flex;align-items:center;justify-content:center;gap:8px;border-top:1px solid #edf1ed;
+ padding-top:13px;margin-top:7px;color:#718077;font-size:11px;text-align:center}
+.auth-dot{width:8px;height:8px;border-radius:50%;background:#267247;box-shadow:0 0 0 4px #e6f1e9;flex:0 0 auto}
+@media(max-width:480px){
+ .auth-wrap{padding:18px 13px;background-position:center center;background-attachment:scroll}
+ .auth-card{padding:21px 18px 18px;border-radius:20px}
+ .auth-card:before{margin:-21px -18px 17px}
+ .auth-brand img{width:84px;height:84px}
+ .auth-brand-copy h1{font-size:25px}
+}
 </style><style>
 .tabs{display:flex;gap:8px;margin:12px 0}.tabs button{flex:1}
 .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.kpi{background:#f5f8f5;border-radius:10px;padding:12px;text-align:center}.kpi b{display:block;font-size:23px}
@@ -73,8 +123,11 @@ input{max-width:100%}.history-item{cursor:pointer}.series-detail{display:flex;ga
 
 <div id="authScreen" class="auth-wrap">
  <div class="auth-card">
-  <h1>🎯 Skidskytte</h1>
-  <p>Logga in för att spara dina träningar och skottbilder på ditt konto.</p>
+  <div class="auth-brand">
+   <img src="mora-biathlon-logo.jpeg" alt="Mora Biathlon">
+   <div class="auth-brand-copy"><span>MORA BIATHLON</span><h1>Skidskytte</h1><p>Träningsdagbok</p></div>
+  </div>
+  <div class="auth-intro"><b>Välkommen tillbaka!</b><p>Logga in för att följa träningen, spara serier och se din utveckling.</p></div>
   <label for="authEmail">E-postadress</label>
   <input id="authEmail" type="email" autocomplete="email" placeholder="namn@exempel.se">
   <label for="authPassword">Lösenord</label>
@@ -86,11 +139,11 @@ input{max-width:100%}.history-item{cursor:pointer}.series-detail{display:flex;ga
    <button id="resetPassword">Glömt lösenord?</button>
   </div>
   <div id="authError" class="auth-error" role="status"></div>
-  <small>Varje konto har en egen privat träningshistorik.</small>
+  <div class="auth-foot"><span class="auth-dot"></span> Din träningshistorik sparas privat på ditt konto</div>
  </div>
 </div>
 <div id="appShell" class="hidden">
-<header><img src="icon-192.png" alt="Mora Biathlon"><b>Skidskytte – träningsdagbok</b></header>
+<header><img src="mora-biathlon-logo.jpeg" alt="Mora Biathlon"><b>Skidskytte – träningsdagbok</b></header>
 <main><div class="accountbar"><span id="accountLabel">Inloggad</span><button id="logoutBtn">Logga ut</button></div>
 <nav class="tabs no-print"><button class="active" data-tab="shoot">Skjut</button><button data-tab="season">Säsong</button><button data-tab="total">Totalt</button></nav>
 <section id="shoot">
