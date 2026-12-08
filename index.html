@@ -296,7 +296,7 @@ load();renderAll();
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, collection, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyD8jXuPDXQVyL87eSFIUu0ehAkxpDsvqlU",
@@ -327,21 +327,81 @@ function friendlyError(error) {
   };
   return map[error.code] || ("Något gick fel: " + (error.message || error.code));
 }
+let knownSessionData = new Map();
+
+async function commitInChunks(items, makeWrite) {
+  for (let i = 0; i < items.length; i += 400) {
+    const batch = writeBatch(db);
+    items.slice(i, i + 400).forEach(item => makeWrite(batch, item));
+    await batch.commit();
+  }
+}
+
 async function loadUserData(user) {
-  const ref = doc(db, "users", user.uid, "appData", "main");
-  const snap = await getDoc(ref);
-  const remote = snap.exists() && snap.data().history ? snap.data() : {history:[],seasons:[],activeSeasonId:null};
-  // Each account starts with its own cloud history. Never copy another account's
-  // local browser data into a newly signed-in account.
+  const mainRef = doc(db, "users", user.uid, "appData", "main");
+  const snap = await getDoc(mainRef);
+  let remote;
+
+  if (snap.exists() && snap.data().schemaVersion >= 2) {
+    const meta = snap.data();
+    const sessionsSnap = await getDocs(collection(db, "users", user.uid, "appData", "main", "sessions"));
+    const history = sessionsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    remote = { history, seasons: meta.seasons || [], activeSeasonId: meta.activeSeasonId || null };
+  } else {
+    // Migrate the previous format (all history in one document) into one
+    // Firestore document per training session.
+    const legacy = snap.exists() ? snap.data() : {};
+    const history = Array.isArray(legacy.history) ? legacy.history : [];
+    await commitInChunks(history, (batch, session) => {
+      const sessionId = String(session.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 8)));
+      batch.set(doc(db, "users", user.uid, "appData", "main", "sessions", sessionId), { ...session, id: sessionId });
+      session.id = sessionId;
+    });
+    remote = {
+      history,
+      seasons: legacy.seasons || [],
+      activeSeasonId: legacy.activeSeasonId || null
+    };
+    await setDoc(mainRef, {
+      schemaVersion: 2,
+      seasons: remote.seasons,
+      activeSeasonId: remote.activeSeasonId,
+      updatedAt: new Date().toISOString()
+    });
+  }
+
+  knownSessionData = new Map(remote.history.map(s => [String(s.id), JSON.stringify(s)]));
   localStorage.setItem("biathlon_training_diary_v1", JSON.stringify(remote));
   window.dispatchEvent(new CustomEvent("skidskytte-data-loaded"));
 }
+
 window.skidskytteCloudSave = data => {
   if (!activeUid) return;
-  const ref = doc(db, "users", activeUid, "appData", "main");
+  const uidAtSave = activeUid;
   const payload = JSON.parse(JSON.stringify(data));
-  saveQueue = saveQueue.then(() => setDoc(ref, { ...payload, updatedAt: new Date().toISOString() }))
-    .catch(err => console.error("Kunde inte spara till molnet:", err));
+  saveQueue = saveQueue.then(async () => {
+    if (uidAtSave !== activeUid) return;
+
+    const mainRef = doc(db, "users", uidAtSave, "appData", "main");
+    await setDoc(mainRef, {
+      schemaVersion: 2,
+      seasons: payload.seasons || [],
+      activeSeasonId: payload.activeSeasonId || null,
+      updatedAt: new Date().toISOString()
+    });
+
+    const changed = (payload.history || []).filter(session => {
+      const id = String(session.id || "");
+      return id && knownSessionData.get(id) !== JSON.stringify(session);
+    });
+
+    await commitInChunks(changed, (batch, session) => {
+      const id = String(session.id);
+      batch.set(doc(db, "users", uidAtSave, "appData", "main", "sessions", id), session);
+    });
+
+    changed.forEach(session => knownSessionData.set(String(session.id), JSON.stringify(session)));
+  }).catch(err => console.error("Kunde inte spara träningspass till molnet:", err));
 };
 
 $("loginEmail").addEventListener("click", async () => {
@@ -371,6 +431,7 @@ $("logoutBtn").addEventListener("click", () => signOut(auth));
 onAuthStateChanged(auth, async user => {
   if (!user) {
     activeUid = null;
+    knownSessionData = new Map();
     document.querySelectorAll(".auth-wrap").forEach(el => el.classList.remove("hidden"));
     $("appShell").classList.add("hidden");
     window.scrollTo({ top: 0, behavior: "instant" });
