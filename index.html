@@ -172,6 +172,7 @@ input{max-width:100%}.history-item{cursor:pointer}.series-detail{display:flex;ga
 <div class="card"><b>Skottplacering – prickkarta</b><small>Varje prick är ett skott. Grönt = träff, rött = bom. Välj skottnummer för att granska enskilda skott.</small><div class="shot-filter" id="totalFilter"></div><div class="heat-grid"><div class="heat-panel"><b>Liggande</b><div id="totalProneMap"></div><div id="totalProneZones"></div></div><div class="heat-panel"><b>Stående</b><div id="totalStandingMap"></div><div id="totalStandingZones"></div></div></div><div class="zone-legend"><small>Områden: centrum · mellanring · ytterring · utanför tavlan</small></div></div>
 <div class="card"><b>Jämförelse mellan säsonger</b><div id="seasonCompare"></div></div>
 <div class="card no-print"><button class="primary" id="exportTotal">Exportera totalresultat till PDF</button></div>
+<div class="card no-print"><b>Hantera totalresultatet</b><p class="muted">Nollställ all träningshistorik och statistik för ditt konto. Dina säsonger och ditt konto behålls.</p><button id="resetTotal" style="background:#fff1f0;color:#a12622;border:1px solid #efc3c0">Nollställ totalen</button></div>
 </section>
 <p class="muted" style="font-size:11px;text-align:center">Träffgränserna är ungefärliga. Data sparas på ditt konto.</p></main></div>
 <script>
@@ -295,6 +296,11 @@ function exportPdf(which){let season=which==='season'?currentSeason():null;let p
 @media(max-width:390px){.heat-grid{gap:6px}.shot-filter button{font-size:11px}}
 </style><h1>${esc(title)}</h1><p>Skapad ${today()}</p>${summaryHtml(a,passes.length)}<h2>Träffprocent per skott</h2>${chart(a)}${shotTable(a)}<h2>Träningshistorik</h2>${passes.map(t=>`<div class="pass"><b>${esc(t.name)}</b> · ${esc(t.date)}<br>${(t.series||[]).map((s,i)=>`Serie ${i+1} ${s.mode==='prone'?'Liggande':'Stående'}: ${(s.shots||[]).filter(q=>q.hit).length} träff, ${(s.shots||[]).filter(q=>!q.hit).length} bom`).join('<br>')}</div>`).join('')}<script>window.onload=()=>window.print()<\/script></html>`);w.document.close()}
 $('exportSeason').onclick=()=>exportPdf('season');$('exportTotal').onclick=()=>exportPdf('total');
+$('resetTotal').onclick=()=>{const count=hist.length;if(!count){alert('Det finns ingen träningshistorik att nollställa.');return;}if(!confirm(`Du håller på att nollställa totalen. Detta raderar alla ${count} träningspass och all skottdata på ditt konto.
+
+Dina säsonger och ditt konto behålls, men säsongsstatistiken blir också tom. Åtgärden går inte att ångra.
+
+Vill du fortsätta?`))return;const typed=prompt('Skriv NOLLSTÄLL exakt för att bekräfta:');if(typed!=='NOLLSTÄLL'){if(typed!==null)alert('Texten stämde inte. Ingenting har raderats.');return;}if(!confirm('Sista kontrollen: radera all träningshistorik för endast detta konto?'))return;hist=[];save();renderAll();tab('total');alert('Totalresultatet är nollställt. Dina säsonger finns kvar.');};
 window.addEventListener('skidskytte-data-loaded',()=>{load();renderAll()});
 load();renderAll();
 })();
