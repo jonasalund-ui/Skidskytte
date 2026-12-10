@@ -19,7 +19,7 @@
 .series-detail{border-top:1px solid #e1e7e2;padding:12px 0}
 .series-heading{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
 .series-heading small{color:#64736a}
-.series-dots{display:flex;justify-content:space-between;gap:8px;margin-top:12px}
+.series-dots{display:flex;justify-content:space-between;gap:8px;margin-top:12px}.history-target-wrap{display:flex;align-items:center;gap:14px;margin-top:10px}.history-target{width:min(100%,190px);flex:0 0 190px;background:#fff;border:1px solid #e1e7e2;border-radius:10px;padding:4px}.history-target svg{width:100%;height:auto}.history-target-legend{font-size:12px;line-height:1.7;color:#526157}.history-target-legend span{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}.history-target-legend .hit-key{background:#16a34a}.history-target-legend .miss-key{background:#dc2626}.history-target-empty{font-size:12px;color:#64736a;max-width:180px}@media(max-width:420px){.history-target-wrap{gap:8px}.history-target{width: min(58vw,170px);flex-basis:min(58vw,170px)}}
 .shot-marker{display:flex;flex:1;min-width:0;align-items:center;flex-direction:column;gap:5px}
 .shot-dot{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-size:17px;font-weight:700}
 .shot-dot.hit{background:#21864b}
@@ -104,7 +104,7 @@ input{max-width:100%}.history-item{cursor:pointer}.series-detail{display:flex;ga
 .series-detail{border-top:1px solid #e1e7e2;padding:12px 0}
 .series-heading{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
 .series-heading small{color:#64736a}
-.series-dots{display:flex;justify-content:space-between;gap:8px;margin-top:12px}
+.series-dots{display:flex;justify-content:space-between;gap:8px;margin-top:12px}.history-target-wrap{display:flex;align-items:center;gap:14px;margin-top:10px}.history-target{width:min(100%,190px);flex:0 0 190px;background:#fff;border:1px solid #e1e7e2;border-radius:10px;padding:4px}.history-target svg{width:100%;height:auto}.history-target-legend{font-size:12px;line-height:1.7;color:#526157}.history-target-legend span{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}.history-target-legend .hit-key{background:#16a34a}.history-target-legend .miss-key{background:#dc2626}.history-target-empty{font-size:12px;color:#64736a;max-width:180px}@media(max-width:420px){.history-target-wrap{gap:8px}.history-target{width: min(58vw,170px);flex-basis:min(58vw,170px)}}
 .shot-marker{display:flex;flex:1;min-width:0;align-items:center;flex-direction:column;gap:5px}
 .shot-dot{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-size:17px;font-weight:700}
 .shot-dot.hit{background:#21864b}
@@ -207,12 +207,9 @@ function renderHistory(container,passes){
   const id=`history-detail-${i}`;
   const series=(t.series||[]).map((s,j)=>{
    const shots=s.shots||[];
-   const dots=[0,1,2,3,4].map(n=>{
-    const shot=shots[n];
-    const state=shot?(shot.hit?'hit':'miss'):'empty';
-    return `<div class="shot-marker"><span class="shot-dot ${state}">${n+1}</span><small>Skott ${n+1}</small></div>`;
-   }).join('');
-   return `<div class="series-detail"><div class="series-heading"><b>Serie ${j+1} – ${s.mode==='prone'?'Liggande':'Stående'}</b><small>${shots.filter(x=>x.hit).length} träff · ${shots.filter(x=>!x.hit).length} bom · ${shots.length}/5 skott</small></div><div class="series-dots">${dots}</div></div>`;
+   const positioned=shots.filter(q=>Number.isFinite(Number(q.x))&&Number.isFinite(Number(q.y)));
+   const target=positioned.length?`<div class="history-target"><svg viewBox="0 0 340 340" role="img" aria-label="Skottplacering i serie ${j+1}"><circle cx="170" cy="170" r="150" fill="#252525"/><circle cx="170" cy="170" r="105" fill="none" stroke="#fff" stroke-width="1.5"/><circle cx="170" cy="170" r="60" fill="none" stroke="#fff" stroke-width="2"/>${positioned.map((q)=>{const n=shots.indexOf(q)+1;return `<circle cx="${q.x}" cy="${q.y}" r="12" fill="${q.hit?'#16a34a':'#dc2626'}" stroke="#fff" stroke-width="2"/><text x="${q.x}" y="${Number(q.y)+4}" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">${n}</text>`}).join('')}</svg></div>`:'<div class="history-target-empty">Ingen sparad skottplacering för den här serien.</div>';
+   return `<div class="series-detail"><div class="series-heading"><b>Serie ${j+1} – ${s.mode==='prone'?'Liggande':'Stående'}</b><small>${shots.filter(x=>x.hit).length} träff · ${shots.filter(x=>!x.hit).length} bom · ${shots.length}/5 skott</small></div><div class="history-target-wrap">${target}<div class="history-target-legend"><div><span class="hit-key"></span>Träff</div><div><span class="miss-key"></span>Bom</div><small>Siffran visar skottets nummer.</small></div></div></div>`;
   }).join('');
   return `<div class="card history-card"><button type="button" class="history-toggle" data-detail="${id}" aria-expanded="false"><span class="history-title"><b>${esc(t.name)}</b><small>${esc(t.date)} · ${stats(t.series||[]).p??'–'}% · ${(t.series||[]).length} serier · ${stats(t.series||[]).n} skott</small><em>Visa serier när man trycker</em></span><span class="history-arrow">⌄</span></button><div class="history-content hidden" id="${id}">${series||'<small>Inga serier i passet.</small>'}</div></div>`;
  }).join('')||'<small>Inga sparade pass ännu.</small>';
@@ -278,7 +275,7 @@ function exportPdf(which){let season=which==='season'?currentSeason():null;let p
 .series-detail{border-top:1px solid #e1e7e2;padding:12px 0}
 .series-heading{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
 .series-heading small{color:#64736a}
-.series-dots{display:flex;justify-content:space-between;gap:8px;margin-top:12px}
+.series-dots{display:flex;justify-content:space-between;gap:8px;margin-top:12px}.history-target-wrap{display:flex;align-items:center;gap:14px;margin-top:10px}.history-target{width:min(100%,190px);flex:0 0 190px;background:#fff;border:1px solid #e1e7e2;border-radius:10px;padding:4px}.history-target svg{width:100%;height:auto}.history-target-legend{font-size:12px;line-height:1.7;color:#526157}.history-target-legend span{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}.history-target-legend .hit-key{background:#16a34a}.history-target-legend .miss-key{background:#dc2626}.history-target-empty{font-size:12px;color:#64736a;max-width:180px}@media(max-width:420px){.history-target-wrap{gap:8px}.history-target{width: min(58vw,170px);flex-basis:min(58vw,170px)}}
 .shot-marker{display:flex;flex:1;min-width:0;align-items:center;flex-direction:column;gap:5px}
 .shot-dot{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-size:17px;font-weight:700}
 .shot-dot.hit{background:#21864b}
