@@ -146,7 +146,7 @@ input{max-width:100%}.history-item{cursor:pointer}.series-detail{display:flex;ga
 <div id="appShell" class="hidden">
 <header><img src="mora-biathlon-logo.jpeg" alt="Mora Biathlon"><b>Skidskytte – träningsdagbok</b></header>
 <main><div class="accountbar"><span id="accountLabel">Inloggad</span><button id="logoutBtn">Logga ut</button></div>
-<nav class="tabs no-print"><button class="active" data-tab="shoot">Skjut</button><button data-tab="zeroing">Inskjutning</button><button data-tab="season">Säsong</button><button data-tab="total">Totalt</button></nav>
+<nav class="tabs no-print"><button class="active" data-tab="shoot">Skjut</button><button data-tab="season">Säsong</button><button data-tab="total">Totalt</button><button data-tab="zeroing">Inskjutning</button></nav>
 <section id="shoot">
 <div class="card"><b>Namn på träningen/tävlingen</b><input id="name" placeholder="Ex. Teknikträning eller tävling"></div>
 <div class="row"><button class="active" data-mode="prone">Liggande</button><button data-mode="standing">Stående</button></div>
@@ -157,8 +157,8 @@ input{max-width:100%}.history-item{cursor:pointer}.series-detail{display:flex;ga
 <div class="card"><button class="primary" id="finish" disabled>Spara träningen</button><p id="msg" class="muted"></p></div></section>
 <section id="zeroing" class="hidden">
 <div class="card"><b>Inskjutning</b><p class="muted">Registrera skotten när du skjuter in geväret på papperstavlan. Dessa skott sparas separat och påverkar inte träningshistorik, säsongsresultat eller totalstatistik.</p><label for="zeroName"><b>Namn på inskjutningen</b></label><input id="zeroName" placeholder="Ex. Inskjutning före tävling"><label for="zeroNote"><b>Anteckning (valfritt)</b></label><input id="zeroNote" placeholder="Ex. Ammunition, klickjustering eller väder"></div>
-<div class="card"><b>Papperstavla</b><p class="muted">Tryck på tavlan för att markera var varje skott träffade. Tryck på Ångra om du markerar fel.</p><div class="target"><svg id="zeroTarget" viewBox="0 0 340 340" aria-label="Papperstavla med numrerade ringar från 1 till 11" role="img"><g id="zeroBase"></g><g id="zeroMarks"></g></svg></div><p><b id="zeroCount">0 skott markerade</b></p><div class="row"><button id="zeroUndo">Ångra</button><button id="zeroClear">Rensa tavlan</button></div><button id="zeroSave" class="primary" style="width:100%;margin-top:10px" disabled>Spara inskjutning</button><p id="zeroMsg" class="muted"></p></div>
-<div class="card"><b>Tidigare inskjutningar</b><div id="zeroHistory"></div></div>
+<div class="card"><b>Papperstavla</b><p class="muted">Skjut fem skott per serie. Varje serie får en egen färg. Bara kompletta femskottsserier ger poäng.</p><div class="target"><svg id="zeroTarget" viewBox="0 0 340 340" aria-label="Papperstavla med numrerade ringar från 1 till 11" role="img"><g id="zeroBase"></g><g id="zeroMarks"></g></svg></div><p><b id="zeroCount">Serie 1 · 0/5 skott</b></p><p id="zeroSeriesScore" class="muted">Poäng i serien: –</p><div class="row"><button id="zeroUndo">Ångra skott</button><button id="zeroClear">Rensa serie</button></div><button id="zeroNextSeries" class="primary" style="width:100%;margin-top:10px" disabled>Nästa serie</button><button id="zeroSave" class="primary" style="width:100%;margin-top:8px" disabled>Spara inskjutning</button><p id="zeroMsg" class="muted"></p></div>
+<div class="card"><b>🏆 Inskjutningsrekord</b><div id="zeroRecords"></div></div><div class="card"><b>Tidigare inskjutningar</b><div id="zeroHistory"></div></div>
 </section>
 <section id="season" class="hidden">
 <div class="card"><b>Aktiv säsong</b><h2 id="seasonTitle">2026/2027</h2><div class="season-actions no-print"><button id="renameSeason">Byt namn</button><button id="newSeason" class="primary">Starta ny säsong</button><button id="endSeason">Avsluta säsong</button></div><small id="seasonStatus"></small></div>
@@ -183,7 +183,7 @@ input{max-width:100%}.history-item{cursor:pointer}.series-detail{display:flex;ga
 <script>
 (()=> {
 const $=id=>document.getElementById(id), KEY='biathlon_training_diary_v1';
-let mode='prone',shots=[],series=[],hist=[],seasons=[],activeSeasonId=null,no=1,selectedTab='shoot',zeroShots=[],zeroing=[];
+let mode='prone',shots=[],series=[],hist=[],seasons=[],activeSeasonId=null,no=1,selectedTab='shoot',zeroShots=[],zeroing=[],zeroSeries=[],zeroSeriesNo=1;
 const today=()=>new Date().toLocaleDateString('sv-SE');
 const defaultSeasonName=()=>{let y=new Date().getFullYear();return `${y}/${y+1}`};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -275,20 +275,31 @@ function paperTargetBase(){
  });
  return svg;
 }
-function paperTargetSvg(shots){return paperTargetBase()+(shots||[]).map((q,j)=>`<circle cx="${q.x}" cy="${q.y}" r="7" fill="#dc2626" stroke="#fff" stroke-width="1.5"/><text x="${q.x}" y="${Number(q.y)+3}" text-anchor="middle" fill="#fff" font-size="8" font-weight="700">${j+1}</text>`).join('')}
+const zeroColors=['#16a34a','#dc2626','#2563eb','#d97706','#9333ea','#0891b2'];
+function zeroScore(q){const d=Math.hypot(Number(q.x)-170,Number(q.y)-170);if(d<=12.5)return 12;return Math.max(1,12-Math.ceil(d/12.5));}
+function zeroSeriesScore(a){return (a||[]).length===5?a.reduce((n,q)=>n+zeroScore(q),0):null;}
+function allZeroSeries(z){if(Array.isArray(z.series))return z.series;const old=z.shots||[];let out=[];for(let i=0;i<old.length;i+=5){let a=old.slice(i,i+5);if(a.length===5)out.push({shots:a,color:zeroColors[out.length%zeroColors.length]});}return out;}
+function paperTargetSvg(series){return paperTargetBase()+(series||[]).flatMap((ser,k)=>(ser.shots||[]).map((q,j)=>`<circle cx="${q.x}" cy="${q.y}" r="7" fill="${ser.color||zeroColors[k%zeroColors.length]}" stroke="#fff" stroke-width="1.5"/><text x="${q.x}" y="${Number(q.y)+3}" text-anchor="middle" fill="#fff" font-size="8" font-weight="700">${j+1}</text>`)).join('');}
 function renderZeroing(){
- $('zeroBase').innerHTML=paperTargetBase();
- $('zeroMarks').innerHTML=zeroShots.map((q,i)=>`<circle cx="${q.x}" cy="${q.y}" r="7" fill="#dc2626" stroke="white" stroke-width="1.5"/><text x="${q.x}" y="${q.y+3}" text-anchor="middle" fill="white" font-size="8" font-weight="700">${i+1}</text>`).join('');
- $('zeroCount').textContent=`${zeroShots.length} skott markerade`; $('zeroSave').disabled=!zeroShots.length;
- $('zeroHistory').innerHTML=zeroing.slice().reverse().map(z=>`<div class="card"><b>${esc(z.name)}</b><small> · ${esc(z.date)} · ${(z.shots||[]).length} skott</small>${z.note?`<p class="muted">${esc(z.note)}</p>`:''}<div class="history-target" style="width:min(100%,260px);margin:8px 0"><svg viewBox="0 0 340 340">${paperTargetSvg(z.shots)}</svg></div><button type="button" class="history-delete" data-delete-zero="${esc(z.id)}">Radera inskjutning</button></div>`).join('')||'<small>Inga inskjutningar sparade ännu.</small>';
+ $('zeroBase').innerHTML=paperTargetBase();const color=zeroColors[(zeroSeries.length)%zeroColors.length];
+ const display=[...zeroSeries,{shots:zeroShots,color}];
+ $('zeroMarks').innerHTML=display.flatMap((ser,k)=>(ser.shots||[]).map((q,i)=>`<circle cx="${q.x}" cy="${q.y}" r="7" fill="${ser.color||zeroColors[k%zeroColors.length]}" stroke="white" stroke-width="1.5"/><text x="${q.x}" y="${q.y+3}" text-anchor="middle" fill="white" font-size="8" font-weight="700">${i+1}</text>`)).join('');
+ const score=zeroSeriesScore(zeroShots);$('zeroCount').textContent=`Serie ${zeroSeriesNo} · ${zeroShots.length}/5 skott`;$('zeroSeriesScore').textContent=`${score===null?'Fyll serien med fem skott för att få poäng.':`Seriens poäng: ${score}/60`}`;
+ $('zeroNextSeries').disabled=zeroShots.length!==5;$('zeroSave').disabled=zeroSeries.length===0;
+ const all=zeroing.flatMap(z=>allZeroSeries(z).map((ser,i)=>({score:zeroSeriesScore(ser.shots),shots:ser.shots,color:ser.color,date:z.date,name:z.name,seriesNo:i+1}))).filter(x=>x.score!==null);
+ const best=all.slice().sort((a,b)=>b.score-a.score)[0];const month=new Date().toLocaleDateString('sv-SE').slice(0,7);const monthly=all.filter(x=>(x.date||'').slice(0,7)===month).sort((a,b)=>b.score-a.score)[0];
+ const recordHtml=(label,x)=>x?`<div style="margin:8px 0"><b>${label}: ${x.score}/60 poäng</b><small> · ${esc(x.date||'')} · ${esc(x.name||'')} · serie ${x.seriesNo}</small><div class="history-target" style="width:min(100%,190px);margin:6px 0"><svg viewBox="0 0 340 340">${paperTargetSvg([{shots:x.shots,color:x.color||'#16a34a'}])}</svg></div></div>`:`<p class="muted">${label}: inget resultat ännu.</p>`;
+ $('zeroRecords').innerHTML=recordHtml('Personligt rekord',best)+recordHtml('Månadens bästa',monthly);
+ $('zeroHistory').innerHTML=zeroing.slice().reverse().map(z=>{const ss=allZeroSeries(z);return `<div class="card"><b>${esc(z.name)}</b><small> · ${esc(z.date)} · ${ss.length} kompletta serier</small>${z.note?`<p class="muted">${esc(z.note)}</p>`:''}${ss.map((ser,i)=>`<div><b>Serie ${i+1}: ${zeroSeriesScore(ser.shots)??'–'}/60</b><div class="history-target" style="width:min(100%,220px);margin:6px 0"><svg viewBox="0 0 340 340">${paperTargetSvg([ser])}</svg></div></div>`).join('')}<button type="button" class="history-delete" data-delete-zero="${esc(z.id)}">Radera inskjutning</button></div>`}).join('')||'<small>Inga inskjutningar sparade ännu.</small>';
 }
-$('zeroTarget').onclick=e=>{if(zeroShots.length>=30)return;let pt=$('zeroTarget').createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;let q=pt.matrixTransform($('zeroTarget').getScreenCTM().inverse());zeroShots.push({x:Math.round(q.x),y:Math.round(q.y)});renderZeroing()};
-$('zeroUndo').onclick=()=>{zeroShots.pop();renderZeroing()};$('zeroClear').onclick=()=>{if(zeroShots.length&&!confirm('Rensa alla markeringar på tavlan?'))return;zeroShots=[];renderZeroing()};
-$('zeroSave').onclick=()=>{if(!zeroShots.length)return;zeroing.push({id:uid(),name:$('zeroName').value.trim()||'Inskjutning',note:$('zeroNote').value.trim(),date:today(),shots:zeroShots.map(q=>({...q}))});zeroShots=[];$('zeroName').value='';$('zeroNote').value='';saveZeroing();renderZeroing();$('zeroMsg').textContent='Inskjutningen är sparad separat.'};
+$('zeroTarget').onclick=e=>{if(zeroShots.length>=5)return;let pt=$('zeroTarget').createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;let q=pt.matrixTransform($('zeroTarget').getScreenCTM().inverse());zeroShots.push({x:Math.round(q.x),y:Math.round(q.y)});renderZeroing()};
+$('zeroUndo').onclick=()=>{zeroShots.pop();renderZeroing()};$('zeroClear').onclick=()=>{if(zeroShots.length&&!confirm('Rensa aktuell serie?'))return;zeroShots=[];renderZeroing()};
+$('zeroNextSeries').onclick=()=>{if(zeroShots.length!==5)return;zeroSeries.push({shots:zeroShots.map(q=>({...q})),color:zeroColors[zeroSeries.length%zeroColors.length]});zeroShots=[];zeroSeriesNo++;renderZeroing()};
+$('zeroSave').onclick=()=>{if(zeroShots.length===5){zeroSeries.push({shots:zeroShots.map(q=>({...q})),color:zeroColors[zeroSeries.length%zeroColors.length]});zeroShots=[];}if(!zeroSeries.length||zeroShots.length)return;zeroing.push({id:uid(),name:$('zeroName').value.trim()||'Inskjutning',note:$('zeroNote').value.trim(),date:today(),series:zeroSeries.map(x=>({shots:x.shots.map(q=>({...q})),color:x.color}))});zeroShots=[];zeroSeries=[];zeroSeriesNo=1;$('zeroName').value='';$('zeroNote').value='';saveZeroing();renderZeroing();$('zeroMsg').textContent='Inskjutningen är sparad separat.'};
 $('zeroHistory').addEventListener('click',e=>{let b=e.target.closest('[data-delete-zero]');if(!b)return;let z=zeroing.find(x=>x.id===b.dataset.deleteZero);if(!z)return;if(!confirm(`Radera inskjutningen "${z.name}"?`))return;zeroing=zeroing.filter(x=>x.id!==z.id);saveZeroing();renderZeroing()});
 function saveZeroing(){if(window.skidskytteCloudSaveZeroing)window.skidskytteCloudSaveZeroing(zeroing)}
 function renderAll(){renderShoot();renderZeroing();renderSeason();renderTotal()}
-function tab(t){selectedTab=t;['shoot','zeroing','season','total'].forEach(x=>$(x).classList.toggle('hidden',x!==t));document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));if(t==='zeroing')renderZeroing();if(t==='season')renderSeason();if(t==='total')renderTotal()}
+function tab(t){selectedTab=t;['shoot','season','total','zeroing'].forEach(x=>$(x).classList.toggle('hidden',x!==t));document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));if(t==='zeroing')renderZeroing();if(t==='season')renderSeason();if(t==='total')renderTotal()}
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('active',x===b))});
 $('target').onclick=e=>{if(shots.length===5)return;let p=$('target').createSVGPoint();p.x=e.clientX;p.y=e.clientY;let q=p.matrixTransform($('target').getScreenCTM().inverse());shots.push({x:Math.max(0,Math.min(340,q.x)),y:Math.max(0,Math.min(340,q.y)),hit:isHit(q.x,q.y)});renderShoot()};
