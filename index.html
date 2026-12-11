@@ -270,8 +270,9 @@ function paperTargetBase(){
  let svg='<rect width="340" height="340" fill="#fff"/><circle cx="170" cy="170" r="150" fill="#fff" stroke="#111" stroke-width="1.2"/><circle cx="170" cy="170" r="50" fill="#555"/>';
  svg+=rings.map(r=>`<circle cx="170" cy="170" r="${r}" fill="none" stroke="#111" stroke-width="1.05"/>`).join('');
  svg+='<circle cx="170" cy="170" r="18" fill="#fff" stroke="#111" stroke-width="1.8"/><circle cx="170" cy="170" r="2.5" fill="#111"/>';
- rings.forEach((r,i)=>{const n=i+1,mid=r-6.25,fill=n>=10?'#111':'#fff';
-  svg+=`<g fill="${fill}" font-family="Arial,sans-serif" font-size="9.5" text-anchor="middle" dominant-baseline="middle"><text x="170" y="${170-mid}">${n}</text><text x="170" y="${170+mid}">${n}</text><text x="${170-mid}" y="170">${n}</text><text x="${170+mid}" y="170">${n}</text></g>`;
+ rings.forEach((r,i)=>{const n=i+1,mid=r-6.25,fill=n>=10?'#fff':'#111';
+  const stroke=n>=10?'#111':'#fff';
+  svg+=`<g fill="${fill}" stroke="${stroke}" stroke-width="0.7" paint-order="stroke" font-family="Arial,sans-serif" font-size="10.5" font-weight="700" text-anchor="middle" dominant-baseline="middle"><text x="170" y="${170-mid}">${n}</text><text x="170" y="${170+mid}">${n}</text><text x="${170-mid}" y="170">${n}</text><text x="${170+mid}" y="170">${n}</text></g>`;
  });
  return svg;
 }
