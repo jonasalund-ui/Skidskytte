@@ -314,7 +314,8 @@ function renderZeroing(){
   const dx=(center.x-170)*scale,dy=(center.y-170)*scale,spreadMm=rms*scale;
   const maxSpread=15;
   const canRecommend=pts.length===5&&outlier<0&&spreadMm<=maxSpread;
-  const mmPerClick=Number($('zeroMmPerClick').value||2);\n  const h=Math.round(Math.abs(dx)/mmPerClick),v=Math.round(Math.abs(dy)/mmPerClick);
+  const mmPerClick=Number($('zeroMmPerClick').value||2);
+  const h=Math.round(Math.abs(dx)/mmPerClick),v=Math.round(Math.abs(dy)/mmPerClick);
   const htxt=h?`${h} klick för att flytta träffläget ${dx>0?'åt vänster':'åt höger'}`:'Ingen sidjustering föreslås';
   const vtxt=v?`${v} klick för att flytta träffläget ${dy>0?'uppåt':'nedåt'}`:'Ingen höjdjustering föreslås';
   if(outlier>=0){
